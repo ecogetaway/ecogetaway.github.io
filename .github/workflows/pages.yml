@@ -34,6 +34,7 @@ jobs:
           cp robots.txt sitemap.xml favicon.svg apple-touch-icon.png social-card.png _site/
           cp c7cf13d7a648be30c2b5e444592f218f.txt _site/   # IndexNow ownership key (see README)
           cp writing/*.html _site/writing/
+          cp -R fonts _site/   # self-hosted fonts + SIL OFL licences
           python3 tools/sitemap_lastmod.py sitemap.xml _site/sitemap.xml https://ecogetaway.github.io .
           touch _site/.nojekyll
 
