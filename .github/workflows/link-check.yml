@@ -1,0 +1,59 @@
+name: Link check
+
+# Weekly check of every link on both live sites: this hub and the OSS Infrastructure
+# Initiative site, page list taken from their sitemaps. Opens (or comments on) a
+# `broken-links` issue when something fails, and closes it once everything passes.
+# Settings and the list of publishers that block automated checks: .github/lychee.toml
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"   # Mondays 04:00 UTC = 09:30 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: List every page from both sitemaps
+        run: |
+          for s in https://ecogetaway.github.io/sitemap.xml https://oss-infrastructure-initiative.netlify.app/sitemap.xml; do
+            curl -sf "$s?check=${{ github.run_id }}" | grep -o '<loc>[^<]*' | sed 's/<loc>//'
+          done > pages.txt
+          echo "Pages to check: $(wc -l < pages.txt)"
+          test -s pages.txt
+
+      - name: Check the links on those pages
+        id: lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --config .github/lychee.toml --no-progress $(cat pages.txt)
+          fail: false
+          output: lychee/out.md
+
+      - name: Open, update or close the broken-links issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create broken-links --color d73a4a --description "Weekly link check found a broken link" 2>/dev/null || true
+          open=$(gh issue list --label broken-links --state open --json number --jq '.[0].number // empty')
+          if [ "$EXIT_CODE" != "0" ]; then
+            { echo "The weekly link check found problems on the live sites ([run]($RUN_URL))."; echo; cat lychee/out.md; } > body.md
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body-file body.md
+            else
+              gh issue create --title "Broken links on the live sites" --label broken-links --body-file body.md
+            fi
+            echo "::warning::Broken links found; see the broken-links issue."
+          elif [ -n "$open" ]; then
+            gh issue comment "$open" --body "The link check on $(date -u +%Y-%m-%d) passed: every link works again ([run]($RUN_URL)). Closing."
+            gh issue close "$open"
+          fi
