@@ -32,7 +32,11 @@ Live: https://ecogetaway.github.io/
 - `robots.txt`, `sitemap.xml` — crawler rules and the list of indexable URLs
 - `favicon.svg`, `apple-touch-icon.png`, `social-card.png` (source: `social-card.svg`)
 - `fonts/` — self-hosted fonts (woff2) and their SIL OFL licences; the `@font-face` rules are at the top of `style.css`
-- `c7cf13d7a648be30c2b5e444592f218f.txt` — IndexNow ownership key. After deploying a new or changed page, submit it: see the initiative site's README for the one-line `curl`.
+- `c7cf13d7a648be30c2b5e444592f218f.txt` — IndexNow ownership key. Submission is automatic: after each deploy the Pages
+  workflow runs `tools/indexnow.py`, which sends only new or changed pages, once the new sitemap is live.
+- `.github/workflows/link-check.yml` + `.github/lychee.toml` — weekly link check of **both** live sites (this hub and the
+  initiative site), Mondays 09:30 IST. Failures open a `broken-links` issue; it closes itself when everything passes.
+  Publishers that block automated requests (CACM, ACM DL, DevOps.com, Medium, LinkedIn) are excluded: check those by hand.
 
 Deploys run from `.github/workflows/pages.yml`, which copies files **by name**.
 A new file must be added in three places: the `.gitignore` allowlist, the
@@ -59,6 +63,6 @@ sips -s format png social-card.svg --out social-card.png
 10. Add the file to the `.gitignore` allowlist and the workflow `cp` step.
 11. Descriptive alt text on any image; describe what it shows, not "image of".
 12. After deploy: check the URL returns 200, run axe or WAVE, add the result to the testing
-    log in `accessibility.html`, and request indexing in Search Console.
+    log in `accessibility.html`, and request indexing in Search Console (IndexNow is sent automatically).
 13. Articles first published elsewhere go here only after the outlet publishes, with an
     "originally published at" link and `rel="canonical"` pointing at the original.

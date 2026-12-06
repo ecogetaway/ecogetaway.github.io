@@ -1,0 +1,21 @@
+# Settings for .github/workflows/link-check.yml (lychee 0.24).
+
+# Check in-page anchors such as /#contribute, not only whether the page exists.
+include_fragments = "anchor-only"
+
+# Be polite to the sites being checked, and tolerate brief network trouble.
+max_concurrency = 8
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+accept = ["200..=299", "429"]
+
+# These publishers answer automated requests with 403 (or LinkedIn's 999) whatever
+# the page's real state, so lychee cannot check them. Check them by hand now and then.
+exclude = [
+  '^https://cacm\.acm\.org/',
+  '^https://dl\.acm\.org/',
+  '^https://devops\.com/',
+  '^https://medium\.com/',
+  '^https://(www\.)?linkedin\.com/',
+]
